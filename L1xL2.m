@@ -14,8 +14,8 @@
 %     L1-corrected residuals) and a histogram comparing distributions.
 %
 % USAGE
-%   Run the script in MATLAB (R2018+). No extra toolboxes are required.
-%   Output: figure 'L1_vs_L2_clean_documented.png' is saved in current folder.
+%   Run the script in MATLAB (R2022a+). No extra toolboxes are required.
+%   Output: figure 'L1_vs_L2_plot.png' is saved in current folder.
 %
 % AUTHOR
 %   Filipe Borges
@@ -72,7 +72,7 @@ ix = min(max(ix, 1), nx);
 iy = round((well_northing_km - northing_km(1)) / dy) + 1;
 iy = min(max(iy, 1), ny);
 
-% Linear index into the 2D arrays (row-major: iy, ix corresponds to (north,east))
+% Linear index into the 2D arrays (column-major: iy, ix corresponds to (north,east))
 well_linear_idx = sub2ind(size(true_depth), iy, ix);
 
 % Measured well depth: start from the true depth at that location
@@ -83,8 +83,14 @@ measured_depth = true_depth(well_linear_idx) + measurement_noise;
 
 % Inject a small fraction of large outliers to simulate bad well measurements
 outlier_fraction = 0.1;                      % 10% of wells are problematic
-nout = max(1, round(outlier_fraction * Nwells));
-outlier_indices = randperm(Nwells, nout);
+validateattributes(outlier_fraction, {'numeric'}, {'scalar','real','finite','>=',0,'<=',1}, ...
+    mfilename, 'outlier_fraction');
+nout = round(outlier_fraction * Nwells);  % zero is a valid control
+if nout > 0
+    outlier_indices = randperm(Nwells, nout);
+else
+    outlier_indices = zeros(1, 0);
+end
 
 % Add large random offsets to outlier wells (positive biases here, could be negative)
 for k = 1 : nout
@@ -125,7 +131,7 @@ err_orig = measured_depth - seismic_at_wells;                    % original resi
 err_after_L2 = measured_depth - (seismic_at_wells + shift_L2);  % after L2 correction
 err_after_L1 = measured_depth - (seismic_at_wells + shift_L1);  % after L1 correction
 
-% Performance metrics (useful for comparison)
+% In-sample performance metrics (not independent prediction validation)
 MAE_orig  = mean(abs(err_orig));    RMSE_orig  = sqrt(mean(err_orig.^2));
 MAE_L2    = mean(abs(err_after_L2)); RMSE_L2    = sqrt(mean(err_after_L2.^2));
 MAE_L1    = mean(abs(err_after_L1)); RMSE_L1    = sqrt(mean(err_after_L1.^2));
