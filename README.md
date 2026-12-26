@@ -13,7 +13,7 @@ A minimal, reproducible MATLAB demo that illustrates the difference between an *
 
 ## Requirements
 
-- MATLAB R2018 or later.  
+- MATLAB R2022a or later (uses `clim`).  
 - No special toolboxes required (the script uses base MATLAB functions).  
 - Optional: change `rng(...)` seed for different realizations.
 
@@ -39,7 +39,7 @@ Open the script and modify these variables near the top:
 
 - `Nwells` — number of well samples (default: `20`).  
 - `measurement_noise_std` — standard deviation of typical well noise (meters, default: `5`).  
-- `outlier_fraction` — fraction of wells that receive large errors (default: `0.1`).  
+- `outlier_fraction` — fraction of wells that receive large errors, from `0` to `1` (default: `0.1`). The count is rounded to the nearest whole well; `0` injects no outliers.  
 - `noise_amplitude` — amplitude of small perturbation added to seismic estimate (meters, default: `0.8`).  
 - `rng(0)` — random seed for reproducibility (change or remove to get other random draws).
 
@@ -53,7 +53,17 @@ Open the script and modify these variables near the top:
 - Use the printed metrics and the histogram to see that:
   - When you have a few large outliers, **L2** will move toward those outliers (smaller RMSE but larger sensitivity).
   - **L1** remains closer to the central cluster (smaller MAE, more robust).
-- The demonstration is intentionally simple (global single-number shifts) so the effect is isolated and easy to explain.
+- The demonstration is intentionally simple (global single-number shifts) so the effect is isolated and easy to explain. The metrics are measured at the same wells used to estimate the shifts. They do not demonstrate accuracy at unseen locations. The synthetic seismic estimate has no imposed global bias, and the injected outlier offsets have a positive mean.
+
+---
+
+## Validation and AI-assisted correction (26 December 2026)
+
+The zero-outlier control and numerical calculations were checked in an isolated copy using MATLAB Online R2026b Update 2. The original and corrected default 10% runs returned identical numerical arrays and metrics. The test also checked zero and full contamination, rounding and invalid fractions, and the analytic L1/L2 loss example.
+
+For the default synthetic realization, the truth-grid RMSE (10,201 cells) was 0.793 m before correction, 1.448 m after the L1 shift, and 5.136 m after the L2 shift. There is no imposed global seismic bias in this example. Optimizing the fit at noisy wells does not necessarily improve agreement with the synthetic true surface. The sampled wells lie on that surface, so this is not a strictly held-out validation and does not establish out-of-sample accuracy.
+
+The numerical checks passed; the graphical/export test did not complete and is not validated. The correction and automated checks were AI-assisted using OpenAI ChatGPT (exact model version unavailable). Filipe Borges has not manually validated this correction.
 
 ---
 
